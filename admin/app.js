@@ -1,6 +1,7 @@
-import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261124b';
-import { folderName, photoName, prepare } from './image.js?v=20261124b';
-import { initReminders } from './notify.js?v=20261124b';
+import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261129';
+import { folderName, photoName, prepare } from './image.js?v=20261129';
+import { initReminders } from './notify.js?v=20261129';
+import { describe, isVideoFile, isVideoName, posterName, prepareVideo, VideoError, videoName } from './video.js?v=20261129';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'gt_admin_cfg';
@@ -239,8 +240,10 @@ function renderExisting() {
       b.className = 'pick';
       b.dataset.file = f;
       b.setAttribute('aria-label', `Marcar para borrar: ${f}`);
+      const vid = isVideoName(f);
+      if (vid) b.classList.add('is-video');
       const img = document.createElement('img');
-      img.src = photoUrl(cat.dir, f);
+      img.src = photoUrl(cat.dir, vid ? posterName(f) : f);
       img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -277,7 +280,7 @@ function renderExisting() {
   del.hidden = cat.files.length === 0;
   del.disabled = deleting || !!busy || marked.size === 0;
   del.classList.toggle('busy', deleting);
-  del.textContent = deleting ? 'Borrando…' : marked.size ? `Borrar ${marked.size} ${marked.size === 1 ? 'foto' : 'fotos'}` : 'Borrar';
+  del.textContent = deleting ? 'Borrando…' : marked.size ? `Borrar ${describe([...marked])}` : 'Borrar';
 }
 
 $('btn-delete').addEventListener('click', async () => {
@@ -285,7 +288,7 @@ $('btn-delete').addEventListener('click', async () => {
   if (!cat || !marked.size || deleting || busy) return;
   const n = marked.size;
   const ok = window.confirm(
-    `¿Borrar ${n === 1 ? 'esta foto' : 'estas ' + n + ' fotos'} de "${cat.name}"?\n\nDejará${n === 1 ? '' : 'n'} de verse en la página en 2 o 3 minutos.`,
+    `¿Borrar ${describe([...marked])} de "${cat.name}"?\n\nDejará${n === 1 ? '' : 'n'} de verse en la página en 2 o 3 minutos.`,
   );
   if (!ok) return;
   notice('', '');
@@ -293,11 +296,12 @@ $('btn-delete').addEventListener('click', async () => {
   renderExisting();
   renderPreviews();
   try {
-    const done = await deletePhotos(cfg, cat.dir, [...marked]);
+    const list = [...marked];
+    const done = await deletePhotos(cfg, cat.dir, list);
     marked = new Set();
     notice('ok', done.removed
-      ? `${done.removed === 1 ? 'Foto borrada' : done.removed + ' fotos borradas'} de "${done.name}". Dejará${done.removed === 1 ? '' : 'n'} de verse en la página en 2 o 3 minutos.`
-      : 'Esas fotos ya no estaban en la galería.');
+      ? `Se borró ${describe(list)} de "${done.name}". Dejará${list.length === 1 ? '' : 'n'} de verse en la página en 2 o 3 minutos.`
+      : 'Eso ya no estaba en la galería.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     deleting = false;
     refresh();
@@ -337,7 +341,7 @@ function resolveCategory() {
 /* ───── Fotos ───── */
 function setBusy(text) {
   busy = text;
-  for (const id of ['btn-camera', 'btn-gallery']) $(id).disabled = !!text;
+  for (const id of ['btn-camera', 'btn-video', 'btn-gallery']) $(id).disabled = !!text;
   renderPreviews();
 }
 
@@ -346,14 +350,16 @@ function renderPreviews() {
   list.replaceChildren();
   for (const p of photos) {
     const li = document.createElement('li');
+    const isVid = p.kind === 'video';
+    if (isVid) li.className = 'is-video';
     const img = document.createElement('img');
     img.src = p.url;
-    img.alt = 'Vista previa de la foto';
+    img.alt = isVid ? 'Portada del video' : 'Vista previa de la foto';
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'x';
     x.textContent = '✕';
-    x.setAttribute('aria-label', 'Quitar esta foto');
+    x.setAttribute('aria-label', isVid ? 'Quitar este video' : 'Quitar esta foto');
     x.disabled = !!busy;
     x.addEventListener('click', () => {
       URL.revokeObjectURL(p.url);
@@ -362,7 +368,9 @@ function renderPreviews() {
     });
     const kb = document.createElement('span');
     kb.className = 'kb';
-    kb.textContent = `${Math.round(p.bytes / 1024)} KB`;
+    kb.textContent = isVid
+      ? `${Math.floor(p.duration / 60)}:${String(Math.round(p.duration % 60)).padStart(2, '0')} · ${(p.bytes / 1048576).toFixed(1)} MB`
+      : `${Math.round(p.bytes / 1024)} KB`;
     li.append(img, x, kb);
     list.append(li);
   }
@@ -371,27 +379,35 @@ function renderPreviews() {
   up.disabled = !!busy || deleting || photos.length === 0;
   if (cats) renderExisting();
   up.classList.toggle('busy', !!busy);
-  up.textContent = busy || (photos.length ? `Subir ${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'}` : 'Subir');
+  up.textContent = busy || (photos.length ? `Subir ${pendingLabel(photos)}` : 'Subir');
 }
+
+/** "2 fotos y 1 video" para lo que está pendiente de subir. */
+const pendingLabel = (list) => describe(list.map((p) => (p.kind === 'video' ? 'x.mp4' : 'x.jpg')));
 
 // OJO: se copia la lista a un arreglo ANTES de reiniciar el input (el FileList es "vivo" y se vacía al reiniciar).
 async function addFiles(files) {
   if (!files.length) return;
   notice('', '');
   let failed = 0;
+  const videoErrors = [];
   for (let i = 0; i < files.length; i++) {
-    setBusy(`Preparando foto ${i + 1} de ${files.length}…`);
+    const vid = isVideoFile(files[i]);
+    setBusy(`Preparando ${vid ? 'video' : 'foto'} ${files.length > 1 ? `${i + 1} de ${files.length}` : ''}…`);
     try {
-      photos.push(await prepare(files[i]));
-    } catch {
-      failed++;
+      photos.push(vid ? await prepareVideo(files[i]) : await prepare(files[i]));
+    } catch (err) {
+      if (err instanceof VideoError) videoErrors.push(err.message);
+      else failed++;
     }
   }
   setBusy(null);
-  if (failed) notice('err', `${failed} archivo(s) no se pudieron abrir como foto.`);
+  const msgs = [...videoErrors];
+  if (failed) msgs.push(`${failed} archivo(s) no se pudieron abrir.`);
+  if (msgs.length) notice('err', msgs.join(' '));
 }
 
-for (const [btn, input] of [['btn-camera', 'in-camera'], ['btn-gallery', 'in-gallery']]) {
+for (const [btn, input] of [['btn-camera', 'in-camera'], ['btn-video', 'in-video'], ['btn-gallery', 'in-gallery']]) {
   $(btn).addEventListener('click', () => $(input).click());
   $(input).addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []);
@@ -407,18 +423,24 @@ $('btn-upload').addEventListener('click', async () => {
   notice('', '');
   const batch = [...photos];
   const now = new Date();
-  setBusy(`Subiendo ${batch.length === 1 ? 'la foto' : batch.length + ' fotos'}…`);
+  const label = pendingLabel(batch);
+  const hasVideo = batch.some((p) => p.kind === 'video');
+  setBusy(`Subiendo ${label}…${hasVideo ? ' (un video puede tardar un par de minutos)' : ''}`);
   try {
     const done = await addPhotos(
       cfg,
       cat,
-      batch.map((p, i) => ({ name: photoName(i, now), base64: p.base64 })),
+      batch.map((p, i) =>
+        p.kind === 'video'
+          ? { name: videoName(i, p.ext, now), base64: p.base64, poster: p.poster }
+          : { name: photoName(i, now), base64: p.base64 },
+      ),
     );
     for (const p of batch) URL.revokeObjectURL(p.url);
     photos = [];
     selected = done.dir;
     $('f-newcat').value = '';
-    notice('ok', `${batch.length === 1 ? 'Foto agregada' : batch.length + ' fotos agregadas'} a "${done.name}". Aparecerá${batch.length === 1 ? '' : 'n'} en la página en 2 o 3 minutos.`);
+    notice('ok', `Se agregó ${label} a "${done.name}". Aparecerá${batch.length === 1 ? '' : 'n'} en la página en 2 o 3 minutos.`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setBusy(null);
     refresh();

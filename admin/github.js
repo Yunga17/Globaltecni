@@ -103,8 +103,21 @@ export async function listCategories(c) {
  * Sube las fotos y las anota en galeria.json, todo en un solo commit.
  *   category: { name, dir }  (name = título visible, dir = carpeta dentro de img/Galeria)
  *   photos:   [{ name: 'foto-….jpg', base64 }]   (las primeras de la lista quedan primero en la galería)
+ *             Un video lleva además su portada: { name: 'video-….mp4', base64, poster }
+ *             (la portada se guarda como 'video-….mp4.jpg' y no se anota en galeria.json)
  */
 export async function addPhotos(c, category, photos) {
+  // Los archivos se suben UNA vez (no dependen de la versión de la rama), antes de los reintentos:
+  // así un video de 40 MB no se vuelve a enviar si hay que repetir el commit.
+  const files = [];
+  for (const p of photos) {
+    const blob = await gh(c, 'POST', `${repoUrl(c)}/git/blobs`, { content: p.base64, encoding: 'base64' });
+    files.push({ name: p.name, sha: blob.sha });
+    if (p.poster) {
+      const poster = await gh(c, 'POST', `${repoUrl(c)}/git/blobs`, { content: p.poster, encoding: 'base64' });
+      files.push({ name: p.name + '.jpg', sha: poster.sha });
+    }
+  }
   let last;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -122,19 +135,17 @@ export async function addPhotos(c, category, photos) {
       }
       cat.files = [...photos.map((p) => p.name), ...cat.files.filter((f) => !photos.some((p) => p.name === f))];
 
-      // 3) Las fotos como archivos del repositorio
-      const tree = [];
-      for (const p of photos) {
-        const blob = await gh(c, 'POST', `${repoUrl(c)}/git/blobs`, { content: p.base64, encoding: 'base64' });
-        tree.push({ path: `${PHOTOS_DIR}/${cat.dir}/${p.name}`, mode: '100644', type: 'blob', sha: blob.sha });
-      }
+      // 3) Las fotos (y videos con su portada) como archivos del repositorio
+      const tree = files.map((f) => ({ path: `${PHOTOS_DIR}/${cat.dir}/${f.name}`, mode: '100644', type: 'blob', sha: f.sha }));
       tree.push({ path: MANIFEST_PATH, mode: '100644', type: 'blob', content: JSON.stringify(manifest, null, 2) + '\n' });
 
       // 4) Un commit con todo, y se mueve la rama (falla si alguien más cambió la rama justo ahora)
       const newTree = await gh(c, 'POST', `${repoUrl(c)}/git/trees`, { base_tree: parent.tree.sha, tree });
-      const n = photos.length;
+      const nv = photos.filter((p) => p.poster).length;
+      const np = photos.length - nv;
+      const what = [np && (np === 1 ? 'foto' : np + ' fotos'), nv && (nv === 1 ? 'video' : nv + ' videos')].filter(Boolean).join(' y ');
       const commit = await gh(c, 'POST', `${repoUrl(c)}/git/commits`, {
-        message: `Agregar ${n === 1 ? 'foto' : n + ' fotos'} a ${cat.name}`,
+        message: `Agregar ${what} a ${cat.name}`,
         tree: newTree.sha,
         parents: [parentSha],
       });
@@ -182,17 +193,18 @@ export async function deletePhotos(c, dir, files) {
       } catch (e) {
         if (!(e instanceof GhError && e.status === 404)) throw e;
       }
-      const tree = existing
-        .filter((f) => toDelete.has(f))
-        .map((f) => ({ path: `${PHOTOS_DIR}/${dir}/${f}`, mode: '100644', type: 'blob', sha: null }));
+      // (la portada de un video, 'video-….mp4.jpg', se borra junto con el video)
+      const primary = existing.filter((f) => toDelete.has(f));
+      const posters = existing.filter((f) => f.endsWith('.jpg') && toDelete.has(f.slice(0, -4)));
+      const tree = [...primary, ...posters].map((f) => ({ path: `${PHOTOS_DIR}/${dir}/${f}`, mode: '100644', type: 'blob', sha: null }));
       if (!removed && !tree.length) return { name: cat.name, dir: cat.dir, removed: 0 };
       tree.push({ path: MANIFEST_PATH, mode: '100644', type: 'blob', content: JSON.stringify(manifest, null, 2) + '\n' });
 
       // 4) Un commit con todo, y se mueve la rama
       const newTree = await gh(c, 'POST', `${repoUrl(c)}/git/trees`, { base_tree: parent.tree.sha, tree });
-      const n = Math.max(removed, tree.length - 1);
+      const n = Math.max(removed, primary.length);
       const commit = await gh(c, 'POST', `${repoUrl(c)}/git/commits`, {
-        message: `Borrar ${n === 1 ? 'foto' : n + ' fotos'} de ${cat.name}`,
+        message: `Borrar ${n === 1 ? 'un archivo' : n + ' archivos'} de ${cat.name}`,
         tree: newTree.sha,
         parents: [parentSha],
       });

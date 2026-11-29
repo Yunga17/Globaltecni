@@ -7,11 +7,18 @@ Funciona en Android y iPhone, sin instalar nada.
 
 1. Abrir `https://<dirección-de-la-página>/admin/` (la misma dirección de la página, con `admin/` al final).
 2. **Categoría:** tocar una existente, o **+ Nueva categoría** y escribir el nombre.
-3. **Fotos:** *Tomar foto*, o *Galería* (se pueden elegir varias a la vez).
+3. **Fotos y videos:** *Tomar foto*, *Grabar video*, o *Galería* (se pueden elegir varias fotos y videos a la vez).
 4. Tocar **Subir**.
 
 La foto aparece en la página en 2 o 3 minutos (es lo que tarda GitHub Pages en publicar).
 Las fotos se reducen solas a 1600 px, así que la página no se vuelve pesada. Las nuevas salen primero en su categoría.
+
+**Videos:** máximo **30 segundos y 40 MB** (la app avisa si se pasa: hay que recortarlo en la galería del celular
+o grabarlo en 1080p/720p). Los videos no se recomprimen. Se guardan como `video-AAAAMMDD-HHMMSS-n.mp4` junto con
+una portada `video-….mp4.jpg` (se crea sola; no se anota en `galeria.json`). En la página salen con un botón ▶ y se
+reproducen al tocarlos. En iPhone conviene *Ajustes → Cámara → Formatos → "Más compatible"* para que los videos
+se vean también en Android y computadoras. Al borrar un video desde la app, se borra también su portada.
+GitHub recomienda que el sitio completo no pase de 1 GB: conviene subir pocos videos y cortos.
 
 **Borrar fotos:** arriba, tocar **Borrar fotos** (para volver a subir, **Subir fotos**). Elegir la categoría; abajo aparecen sus fotos. Tocar las que se quieren quitar (quedan marcadas en rojo),
 tocar **Borrar** y confirmar. Dejan de verse en la página en 2 o 3 minutos. (Siguen guardadas en el historial de GitHub,

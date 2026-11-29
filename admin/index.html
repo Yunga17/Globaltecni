@@ -10,7 +10,7 @@
     <!-- Esta página maneja un token de GitHub: solo puede cargar archivos propios y hablar con api.github.com -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" href="favicon.png" />
@@ -19,7 +19,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Subir fotos" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="stylesheet" href="admin.css?v=20261124b" />
+    <link rel="stylesheet" href="admin.css?v=20261129" />
   </head>
   <body>
     <div class="wrap">
@@ -99,11 +99,15 @@
         <p id="del-hint" class="hint" hidden>Elige una categoría para ver sus fotos.</p>
 
         <section id="sec-photos" aria-labelledby="paso2">
-          <h2 id="paso2"><span class="num">2</span>Fotos</h2>
-          <div class="two">
+          <h2 id="paso2"><span class="num">2</span>Fotos y videos</h2>
+          <div class="three">
             <button id="btn-camera" class="btn ghost" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3.5" /></svg>
               Tomar foto
+            </button>
+            <button id="btn-video" class="btn ghost" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2" /><path d="m16 10.5 6-3.5v10l-6-3.5" /></svg>
+              Grabar video
             </button>
             <button id="btn-gallery" class="btn ghost" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="1.5" /><path d="m21 15-4.5-4.5L6 21" /></svg>
@@ -111,9 +115,10 @@
             </button>
           </div>
           <input id="in-camera" type="file" accept="image/*" capture="environment" hidden />
-          <input id="in-gallery" type="file" accept="image/*" multiple hidden />
+          <input id="in-video" type="file" accept="video/*" capture="environment" hidden />
+          <input id="in-gallery" type="file" accept="image/*,video/*" multiple hidden />
           <ul id="previews" class="previews"></ul>
-          <p id="previews-hint" class="hint">Puedes elegir varias fotos a la vez desde la galería.</p>
+          <p id="previews-hint" class="hint">Puedes elegir varias fotos o videos a la vez desde la galería. Videos: máximo 30 segundos y 40 MB.</p>
         </section>
 
         <section id="sec-upload">
@@ -149,6 +154,6 @@
 
       <footer class="foot"><a href="../">Ver la página</a></footer>
     </div>
-    <script type="module" src="app.js?v=20261124b"></script>
+    <script type="module" src="app.js?v=20261129"></script>
   </body>
 </html>

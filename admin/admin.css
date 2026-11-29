@@ -576,3 +576,40 @@ input:focus {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Tres botones (foto / video / galería) */
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.three .btn {
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0.3rem;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Videos: insignia ▶ sobre la portada */
+.previews .is-video::after,
+.existing .pick.is-video::before {
+  content: '▶';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -1.1rem 0 0 -1.1rem;
+  padding-left: 0.15rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.9rem;
+  pointer-events: none;
+  z-index: 1;
+}

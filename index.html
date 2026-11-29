@@ -318,6 +318,7 @@
 </button>
   <div class="max-w-5xl w-full animate-scale-in" onclick="event.stopPropagation()">
     <img id="lightbox-img" src="" alt="" class="w-full max-h-[85vh] object-contain rounded-xl">
+    <video id="lightbox-video" controls playsinline preload="metadata" class="hidden w-full max-h-[85vh] rounded-xl bg-black"></video>
     <div id="lightbox-caption" class="text-center text-white mt-4 font-semibold text-lg"></div>
   </div>
 </div>
@@ -608,14 +609,29 @@ function renderGallery() {
     // CAMBIO CLAVE: Ahora enviamos el "index" (número de foto) en lugar del "src"
     btn.onclick = () => openLightbox(index);
     
+    // Un video se muestra con su portada (img/…/video.mp4.jpg) y un botón ▶; se reproduce al abrirlo
     btn.innerHTML = `
-      <img src="${escHtml(item.src)}" alt="${escHtml(item.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" onerror="this.parentElement.style.display='none'">
+      <img src="${escHtml(item.video ? item.poster : item.src)}" alt="${escHtml(item.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
       <div class="absolute inset-0 bg-gradient-to-t from-[#4a4a4a]/90 via-[#4a4a4a]/30 to-transparent opacity-70 group-hover:opacity-100 transition-opacity"></div>
+      ${item.video ? `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-16 h-16 rounded-full bg-black/55 text-white flex items-center justify-center shadow-elegant group-hover:bg-[#d67a2a]/90 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>` : ''}
       <div class="absolute bottom-0 left-0 right-0 p-6 text-left text-white translate-y-2 group-hover:translate-y-0 transition-transform">
         <span class="inline-block text-xs font-semibold uppercase tracking-widest bg-[#d67a2a]/90 px-2 py-1 rounded">${escHtml(item.cat)}</span>
         <h3 class="mt-2 text-lg font-bold">${escHtml(item.title)}</h3>
       </div>
     `;
+    const thumb = btn.querySelector('img');
+    thumb.onerror = () => {
+      if (!item.video) { btn.style.display = 'none'; return; }
+      // Video sin portada: se muestra un cuadro del propio video
+      const v = document.createElement('video');
+      v.src = item.src + '#t=0.5';
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'metadata';
+      v.className = thumb.className;
+      v.onerror = () => { btn.style.display = 'none'; };
+      thumb.replaceWith(v);
+    };
     galleryEl.appendChild(btn);
   });
 }
@@ -659,11 +675,17 @@ function applyManifest(data) {
   data.categories.forEach(c => {
     if (!c || typeof c.name !== 'string' || typeof c.dir !== 'string' || !Array.isArray(c.files)) return;
     const files = c.files.filter(f => typeof f === 'string' && f);
-    files.forEach(f => list.push({
-      src: './img/Galeria/' + encodeURIComponent(c.dir) + '/' + encodeURIComponent(f),
-      cat: c.name,
-      title: ''
-    }));
+    files.forEach(f => {
+      const base = './img/Galeria/' + encodeURIComponent(c.dir) + '/';
+      const video = /\.(mp4|mov|m4v|webm|3gp)$/i.test(f);
+      list.push({
+        src: base + encodeURIComponent(f),
+        poster: video ? base + encodeURIComponent(f + '.jpg') : '',
+        video,
+        cat: c.name,
+        title: ''
+      });
+    });
     if (files.length && !names.includes(c.name)) names.push(c.name);
   });
   if (!list.length) throw new Error('galería vacía');
@@ -691,22 +713,40 @@ loadGallery();
 
 // --- LIGHTBOX CON NAVEGACIÓN ---
 
-function openLightbox(index) {
-  indiceActual = index;
-  const item = fotosActuales[indiceActual];
-  
-  document.getElementById('lightbox-img').src = item.src;
-  document.getElementById('lightbox-img').alt = item.title;
-  
+// Muestra una foto o un video en el visor
+function mostrarEnLightbox(item) {
+  const img = document.getElementById('lightbox-img');
+  const vid = document.getElementById('lightbox-video');
+  vid.pause();
+  if (item.video) {
+    img.classList.add('hidden');
+    img.removeAttribute('src');
+    vid.classList.remove('hidden');
+    vid.poster = item.poster;
+    vid.src = item.src;
+    vid.play().catch(() => {}); // si el navegador no deja reproducir solo, queda el botón ▶
+  } else {
+    vid.classList.add('hidden');
+    vid.removeAttribute('src');
+    vid.load();
+    img.classList.remove('hidden');
+    img.src = item.src;
+    img.alt = item.title;
+  }
   if (document.getElementById('lightbox-caption')) {
       document.getElementById('lightbox-caption').textContent = item.title;
   }
-  
+}
+
+function openLightbox(index) {
+  indiceActual = index;
   document.getElementById('lightbox').classList.add('open');
   document.body.style.overflow = 'hidden';
+  mostrarEnLightbox(fotosActuales[indiceActual]);
 }
 
 function closeLightbox() {
+  document.getElementById('lightbox-video').pause();
   document.getElementById('lightbox').classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -721,13 +761,7 @@ function changeLightboxImage(direccion) {
     indiceActual = 0;
   }
   
-  const item = fotosActuales[indiceActual];
-  document.getElementById('lightbox-img').src = item.src;
-  document.getElementById('lightbox-img').alt = item.title;
-  
-  if (document.getElementById('lightbox-caption')) {
-      document.getElementById('lightbox-caption').textContent = item.title;
-  }
+  mostrarEnLightbox(fotosActuales[indiceActual]);
 }
 
 // --- DETECTOR DE DESLIZAMIENTO TÁCTIL (SWIPE) PARA CELULARES ---
