@@ -65,6 +65,18 @@ Necesita un *token* de GitHub. Se crea y se pega en el celular del cliente una s
 - **Los tokens vencen** (máximo un año). Cuando pase, `/admin/` avisa "El token no es válido o ya venció": crear otro y volver a conectar. Conviene anotarlo en el calendario.
 - Idealmente el token lo crea una cuenta que solo tenga acceso a este repositorio (por ejemplo una cuenta de GitHub dedicada, agregada como colaboradora).
 
+## Sección de TikTok
+
+Está lista en la página, pero oculta. Para activarla, se abre `tiktok.json` en GitHub y se escribe el nombre de usuario:
+
+    {"usuario": "globaltecni"}
+
+A los 2 o 3 minutos aparecen la sección (debajo del mapa) y el botón de TikTok del pie de página. Para ocultarla otra vez, se deja `"usuario": ""`.
+
+- La cuenta debe ser **pública** y tener videos. Los videos nuevos los muestra TikTok solo, sin tocar la página.
+- Los videos están en TikTok: no ocupan espacio en el sitio.
+- Para verla sin publicar, en la computadora: `http://localhost:PUERTO/?tiktok=usuario`.
+
 ## Cómo funciona por dentro
 
 - `galeria.json` es la lista de categorías y fotos. **La página principal (`index.html`) la lee** al cargar para armar las pestañas y las fotos.
