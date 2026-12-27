@@ -113,14 +113,12 @@ export function initSite({ getCfg, notice, fail }) {
   function renderStats() {
     const code = stats && statsCode(stats.codigo);
     $('st-numbers').hidden = !code;
-    $('st-setup').hidden = !stats;
+    // Con el código ya puesto, el cliente solo ve los números
+    $('st-setup').hidden = !stats || !!code;
     $('st-setup').open = !!stats && !code;
     $('st-status').hidden = false;
     $('st-status').textContent = stats ? 'Todavía no se están contando las visitas. Sigue estos pasos una sola vez:' : 'Cargando…';
-    if (code) {
-      $('st-status').hidden = true;
-      $('st-link').href = `https://${code}.goatcounter.com/`;
-    }
+    if (code) $('st-status').hidden = true;
   }
 
   async function loadNumbers(mine) {
@@ -135,10 +133,10 @@ export function initSite({ getCfg, notice, fail }) {
     } catch {
       if (mine !== turn) return;
       for (const [id] of PERIODS) $(id).textContent = '—';
-      // Sin la casilla activada (o con un código que no existe) el navegador solo informa "error de red"
+      // Causas posibles para quien administra (ver ADMIN.md): sin la casilla activada (o con un código que no existe) el navegador solo informa "error de red"
       $('st-error').textContent = navigator.onLine === false
         ? 'Sin conexión a internet. Revisa tu señal e inténtalo otra vez.'
-        : `No se pudieron leer las visitas de "${code}". Revisa que el código esté bien escrito y que en GoatCounter esté activada la casilla del contador (paso 2).`;
+        : `No se pudieron leer las visitas de "${code}". Inténtalo más tarde. Si sigue igual, avisa a quien administra la página.`;
       $('st-error').hidden = false;
     }
   }

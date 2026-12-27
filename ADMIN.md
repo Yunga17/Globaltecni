@@ -84,6 +84,8 @@ GitHub Pages no informa cuántas personas entran, así que las cuenta [GoatCount
 2. En GoatCounter → *Settings*, marcar **Allow adding visitor counts on your website** y guardar. Sin eso, `/admin/` no puede leer los números.
 3. En `/admin/` → **Estadísticas**, escribir el código y tocar **Guardar**. (Se guarda en `estadisticas.json`.)
 
+- Con el código puesto, la pestaña muestra solo los números. Para cambiar el código, se edita `estadisticas.json` en GitHub.
+- Si la app dice que no se pudieron leer las visitas: revisar que el código esté bien escrito y que la casilla del paso 2 esté marcada.
 - Se ven las visitas de los últimos 7 días, 30 días, 12 meses y desde el inicio. El detalle por día está en GoatCounter, con su usuario y contraseña.
 - Son *visitas*, no personas exactas: quien vuelve a entrar dentro de unas 8 horas cuenta una vez; quien vuelve otro día o usa otro aparato, cuenta de nuevo.
 - Los números pueden tardar hasta 30 minutos en actualizarse. Los visitantes con bloqueador de anuncios pueden no contarse.
