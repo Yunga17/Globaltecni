@@ -1,6 +1,6 @@
 // Pestañas "TikTok" y "Estadísticas": guardan un dato en el repositorio (tiktok.json / estadisticas.json)
 // y muestran las visitas que cuenta GoatCounter (https://www.goatcounter.com).
-import { readJson, saveJson } from './github.js?v=20261228';
+import { readJson, saveJson } from './github.js?v=20261229';
 
 const $ = (id) => document.getElementById(id);
 const TIKTOK = 'tiktok.json';
@@ -18,11 +18,21 @@ export function statsCode(text) {
   return /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/.test(c) && c !== 'www' ? c : '';
 }
 
+const DAY = 86400000;
+const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/** Visitas de los últimos `days` días, o desde el inicio si es 0. */
 // OJO: esta petición sale a otro servidor. Nunca debe llevar el token de GitHub.
-async function visits(code, start) {
-  // GoatCounter guarda sus respuestas un buen rato (y podría seguir devolviendo un 0 viejo). El dato "t" no significa
-  // nada para él: solo hace distinta la dirección cada minuto, para recibir el número actual.
-  const query = new URLSearchParams({ ...(start ? { start } : {}), t: Math.floor(Date.now() / 60000) });
+async function visits(code, days) {
+  // GoatCounter guarda sus respuestas durante horas (llegó a devolver un 0 viejo) e ignora los datos que no conoce, así que
+  // agregar algo como "?t=…" no sirve. Lo que sí respeta son las fechas: cada 5 minutos se usa una distinta que no
+  // cambia el resultado (un inicio anterior a que existiera la página, o un final muy en el futuro).
+  const turno = Math.floor(Date.now() / 300000) % 18000;
+  const query = new URLSearchParams(
+    days
+      ? { start: isoDate(Date.now() - days * DAY), end: isoDate(Date.UTC(2100, 0, 1) + turno * DAY) }
+      : { start: isoDate(Date.UTC(1970, 0, 1) + turno * DAY) },
+  );
   const url = `https://${code}.goatcounter.com/counter/TOTAL.json?${query}`;
   const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
   if (!res.ok) throw new Error(`GoatCounter respondió ${res.status}`);
@@ -111,7 +121,7 @@ export function initSite({ getCfg, notice, fail }) {
   });
 
   /* ───── Estadísticas ───── */
-  const PERIODS = [['st-week', 'week'], ['st-month', 'month'], ['st-year', 'year'], ['st-total', '']];
+  const PERIODS = [['st-week', 7], ['st-month', 30], ['st-year', 365], ['st-total', 0]];
 
   function renderStats() {
     const code = stats && statsCode(stats.codigo);
@@ -130,7 +140,7 @@ export function initSite({ getCfg, notice, fail }) {
     for (const [id] of PERIODS) $(id).textContent = '…';
     $('st-error').hidden = true;
     try {
-      const values = await Promise.all(PERIODS.map(([, start]) => visits(code, start)));
+      const values = await Promise.all(PERIODS.map(([, days]) => visits(code, days)));
       if (mine !== turn) return;
       PERIODS.forEach(([id], i) => { $(id).textContent = values[i].toLocaleString('es-EC'); });
     } catch {

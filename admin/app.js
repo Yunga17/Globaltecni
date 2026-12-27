@@ -1,8 +1,8 @@
-import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261228';
-import { folderName, photoName, prepare } from './image.js?v=20261228';
-import { initReminders } from './notify.js?v=20261228';
-import { initSite } from './site.js?v=20261228';
-import { describe, isVideoFile, isVideoName, posterName, prepareVideo, VideoError, videoName } from './video.js?v=20261228';
+import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261229';
+import { folderName, photoName, prepare } from './image.js?v=20261229';
+import { initReminders } from './notify.js?v=20261229';
+import { initSite } from './site.js?v=20261229';
+import { describe, isVideoFile, isVideoName, posterName, prepareVideo, VideoError, videoName } from './video.js?v=20261229';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'gt_admin_cfg';
