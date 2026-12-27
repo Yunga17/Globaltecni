@@ -60,22 +60,34 @@ Necesita un *token* de GitHub. Se crea y se pega en el celular del cliente una s
 
 - El token se guarda **solo en el navegador de ese celular**; no está en el código ni en el repositorio.
 - Con ese token solo se puede cambiar **ese repositorio** (no otros, ni la cuenta, ni los *workflows*).
-- `/admin/` solo se comunica con `api.github.com` (lo exige su política de seguridad, CSP) y no sale en buscadores.
+- `/admin/` solo se comunica con `api.github.com` y, para leer las visitas, con `goatcounter.com` (lo exige su política de seguridad, CSP). A GoatCounter nunca se le envía el token. No sale en buscadores.
 - **Si el celular se pierde o el token se filtra:** GitHub → Settings → Developer settings → Fine-grained tokens → **Revoke**, y crear otro.
 - **Los tokens vencen** (máximo un año). Cuando pase, `/admin/` avisa "El token no es válido o ya venció": crear otro y volver a conectar. Conviene anotarlo en el calendario.
 - Idealmente el token lo crea una cuenta que solo tenga acceso a este repositorio (por ejemplo una cuenta de GitHub dedicada, agregada como colaboradora).
 
 ## Sección de TikTok
 
-Está lista en la página, pero oculta. Para activarla, se abre `tiktok.json` en GitHub y se escribe el nombre de usuario:
-
-    {"usuario": "globaltecni"}
-
-A los 2 o 3 minutos aparecen la sección (debajo del mapa) y el botón de TikTok del pie de página. Para ocultarla otra vez, se deja `"usuario": ""`.
+Está lista en la página, pero oculta. Para activarla, en `/admin/` se toca **TikTok**, se escribe el usuario (o se pega el enlace
+del perfil) y se toca **Guardar y mostrar**. A los 2 o 3 minutos aparecen la sección (debajo del mapa) y el botón de TikTok del pie de página.
+Con **Ocultar de la página** se quita otra vez, y el usuario queda guardado. (Se guarda en `tiktok.json`.)
 
 - La cuenta debe ser **pública** y tener videos. Los videos nuevos los muestra TikTok solo, sin tocar la página.
 - Los videos están en TikTok: no ocupan espacio en el sitio.
 - Para verla sin publicar, en la computadora: `http://localhost:PUERTO/?tiktok=usuario`.
+
+## Estadísticas (visitas)
+
+GitHub Pages no informa cuántas personas entran, así que las cuenta [GoatCounter](https://www.goatcounter.com): gratis y sin cookies.
+**Mientras no se configure, no se cuenta nada**, y las visitas anteriores no se pueden recuperar. Se configura una sola vez:
+
+1. Crear una cuenta en <https://www.goatcounter.com/signup>. El **código** elegido será la dirección: `codigo.goatcounter.com`.
+2. En GoatCounter → *Settings*, marcar **Allow adding visitor counts on your website** y guardar. Sin eso, `/admin/` no puede leer los números.
+3. En `/admin/` → **Estadísticas**, escribir el código y tocar **Guardar**. (Se guarda en `estadisticas.json`.)
+
+- Se ven las visitas de los últimos 7 días, 30 días, 12 meses y desde el inicio. El detalle por día está en GoatCounter, con su usuario y contraseña.
+- Son *visitas*, no personas exactas: quien vuelve a entrar dentro de unas 8 horas cuenta una vez; quien vuelve otro día o usa otro aparato, cuenta de nuevo.
+- Los números pueden tardar hasta 30 minutos en actualizarse. Los visitantes con bloqueador de anuncios pueden no contarse.
+- Con la casilla del paso 2, cualquiera que conozca el código puede ver el total de visitas (el repositorio es público).
 
 ## Cómo funciona por dentro
 
@@ -85,7 +97,7 @@ A los 2 o 3 minutos aparecen la sección (debajo del mapa) y el botón de TikTok
   O se publica todo o nada, y si dos personas suben a la vez, se reintenta solo.
 - Una categoría nueva crea su carpeta en `img/Galeria/` y su pestaña aparece sola.
 
-Archivos: `admin/index.html`, `admin/app.js` (pantalla), `admin/github.js` (API de GitHub), `admin/image.js` (reducir fotos), `admin/admin.css`.
+Archivos: `admin/index.html`, `admin/app.js` (pantalla), `admin/github.js` (API de GitHub), `admin/image.js` (reducir fotos), `admin/site.js` (TikTok y Estadísticas), `admin/admin.css`.
 
 ## Limitaciones actuales
 

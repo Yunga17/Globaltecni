@@ -21,6 +21,8 @@ const refPath = (c) => `heads/${c.branch.split('/').map(encodeURIComponent).join
 async function gh(c, method, path, body) {
   const res = await fetch(API + path, {
     method,
+    // GitHub permite guardar las respuestas 60 s: sin esto, dos cambios seguidos chocarían con la versión vieja
+    cache: 'no-store',
     headers: {
       Authorization: `Bearer ${c.token}`,
       Accept: 'application/vnd.github+json',
@@ -210,6 +212,49 @@ export async function deletePhotos(c, dir, files) {
       });
       await gh(c, 'PATCH', `${repoUrl(c)}/git/refs/${refPath(c)}`, { sha: commit.sha, force: false });
       return { name: cat.name, dir: cat.dir, removed: n };
+    } catch (e) {
+      last = e;
+      if (!(e instanceof GhError) || ![409, 422].includes(e.status)) throw e;
+      await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+    }
+  }
+  throw last;
+}
+
+// --- Archivos pequeños de configuración (tiktok.json, estadisticas.json) ---
+const fileUrl = (c, path) => `${repoUrl(c)}/contents/${path}`;
+
+async function readFile(c, path) {
+  try {
+    const f = await gh(c, 'GET', `${fileUrl(c, path)}?ref=${encodeURIComponent(c.branch)}`);
+    return { sha: f.sha, text: b64ToUtf8(f.content) };
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return { sha: undefined, text: '{}' };
+    throw e;
+  }
+}
+
+/** Contenido de un archivo .json del repositorio. {} si no existe o está mal escrito. */
+export async function readJson(c, path) {
+  const { text } = await readFile(c, path);
+  try {
+    const data = JSON.parse(text);
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Reemplaza un archivo .json del repositorio (lo crea si no existe). */
+export async function saveJson(c, path, data, message) {
+  const text = JSON.stringify(data, null, 2) + '\n';
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const now = await readFile(c, path);
+      if (now.text === text) return;
+      await gh(c, 'PUT', fileUrl(c, path), { message, content: utf8ToB64(text), branch: c.branch, ...(now.sha ? { sha: now.sha } : {}) });
+      return;
     } catch (e) {
       last = e;
       if (!(e instanceof GhError) || ![409, 422].includes(e.status)) throw e;

@@ -1,7 +1,8 @@
-import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261129';
-import { folderName, photoName, prepare } from './image.js?v=20261129';
-import { initReminders } from './notify.js?v=20261129';
-import { describe, isVideoFile, isVideoName, posterName, prepareVideo, VideoError, videoName } from './video.js?v=20261129';
+import { addPhotos, connect, deletePhotos, friendly, listCategories } from './github.js?v=20261227';
+import { folderName, photoName, prepare } from './image.js?v=20261227';
+import { initReminders } from './notify.js?v=20261227';
+import { initSite } from './site.js?v=20261227';
+import { describe, isVideoFile, isVideoName, posterName, prepareVideo, VideoError, videoName } from './video.js?v=20261227';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'gt_admin_cfg';
@@ -42,7 +43,7 @@ let photos = []; // fotos preparadas, pendientes de subir
 let busy = null; // texto mientras trabaja
 let marked = new Set(); // fotos de la categoría elegida marcadas para borrar
 let deleting = false;
-let mode = 'up'; // 'up' = subir fotos, 'del' = borrar fotos
+let mode = 'up'; // 'up' = subir fotos, 'del' = borrar fotos, 'tiktok', 'stats' = estadísticas
 
 /* ───── Avisos ───── */
 function notice(kind, text) {
@@ -74,6 +75,8 @@ function show() {
   $('view-main').hidden = !connected;
   $('btn-logout').hidden = !connected;
   if (!connected) {
+    mode = 'up';
+    site.reset();
     const d = { ...defaults(), ...(cfg || {}) };
     $('f-owner').value = d.owner;
     $('f-repo').value = d.repo;
@@ -86,28 +89,35 @@ function show() {
   }
 }
 
-/* ───── Modo: Subir fotos / Borrar fotos ───── */
+/* ───── Modo: Subir fotos / Borrar fotos / TikTok / Estadísticas ───── */
 function renderMode() {
   const working = !!busy || deleting;
-  for (const [id, m] of [['mode-up', 'up'], ['mode-del', 'del']]) {
+  for (const [id, m] of [['mode-up', 'up'], ['mode-del', 'del'], ['mode-tiktok', 'tiktok'], ['mode-stats', 'stats']]) {
     $(id).setAttribute('aria-selected', String(mode === m));
     $(id).disabled = working && mode !== m;
   }
+  $('sec-category').hidden = mode !== 'up' && mode !== 'del';
+  $('sec-tiktok').hidden = mode !== 'tiktok';
+  $('sec-stats').hidden = mode !== 'stats';
   $('sec-photos').hidden = mode !== 'up';
   $('sec-upload').hidden = mode !== 'up';
 }
 
 function setMode(m) {
-  if (m === mode || busy || deleting) return;
+  if (busy || deleting) return;
+  if (m === mode) return site.open(m); // tocar otra vez la misma pestaña vuelve a cargar sus datos
   mode = m;
   if (mode === 'del' && selected === 'NEW') selected = null;
   marked = new Set();
   notice('', '');
   renderMode();
   renderChips();
+  site.open(mode);
 }
 $('mode-up').addEventListener('click', () => setMode('up'));
 $('mode-del').addEventListener('click', () => setMode('del'));
+$('mode-tiktok').addEventListener('click', () => setMode('tiktok'));
+$('mode-stats').addEventListener('click', () => setMode('stats'));
 
 /* ───── Conexión ───── */
 $('view-setup').addEventListener('submit', async (e) => {
@@ -451,6 +461,7 @@ $('btn-upload').addEventListener('click', async () => {
 });
 
 /* ───── Inicio ───── */
+const site = initSite({ getCfg: () => cfg, notice, fail });
 show();
 if (cfg) refresh();
 initReminders({ getCfg: () => cfg, notice, fail });

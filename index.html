@@ -882,10 +882,11 @@ function irAGaleria(categoria) {
 }
 
 // --- TIKTOK ---
-// Para activarlo: escribir el nombre de usuario en tiktok.json, por ejemplo {"usuario": "globaltecni"}.
+// Se activa y se oculta desde /admin/ (pestaña TikTok), que guarda tiktok.json: {"usuario": "globaltecni", "visible": true}.
 // Con "usuario" vacío no se ve nada en la página ni se carga nada de TikTok.
 async function initTikTok() {
   let usuario = '';
+  let visible = true;
   // Vista previa, solo en la computadora de quien edita: http://localhost:PUERTO/?tiktok=usuario
   if (['localhost', '127.0.0.1'].includes(location.hostname)) {
     usuario = new URLSearchParams(location.search).get('tiktok') || '';
@@ -893,9 +894,14 @@ async function initTikTok() {
   if (!usuario) {
     try {
       const r = await fetch('tiktok.json', { cache: 'no-cache' });
-      if (r.ok) usuario = (await r.json()).usuario || '';
+      if (r.ok) {
+        const cfg = await r.json();
+        usuario = cfg.usuario || '';
+        visible = cfg.visible !== false;
+      }
     } catch (e) { return; }
   }
+  if (!visible) return;
   // Acepta "usuario", "@usuario" o el enlace completo del perfil
   usuario = String(usuario).trim().replace(/^https?:\/\/(www\.)?tiktok\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
   if (!/^[\w.]{2,24}$/.test(usuario)) return;
@@ -920,6 +926,25 @@ async function initTikTok() {
   io.observe(seccion);
 }
 initTikTok();
+
+// --- CONTADOR DE VISITAS (GoatCounter, sin cookies) ---
+// Se configura desde /admin/ (pestaña Estadísticas), que guarda estadisticas.json. Con "codigo" vacío no se carga nada.
+async function initVisitas() {
+  let codigo = '';
+  try {
+    const r = await fetch('estadisticas.json', { cache: 'no-cache' });
+    if (r.ok) codigo = String((await r.json()).codigo || '');
+  } catch (e) { return; }
+  if (!/^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/.test(codigo)) return;
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.js';
+  s.dataset.goatcounter = `https://${codigo}.goatcounter.com/count`;
+  // Dirección fija: así "/", "/index.html" o los enlaces de Facebook (?fbclid=…) no cuentan como páginas distintas
+  s.dataset.goatcounterSettings = '{"path": "/"}';
+  document.head.appendChild(s);
+}
+initVisitas();
 </script>
 
 </body>

@@ -404,6 +404,33 @@ input:focus {
   cursor: not-allowed;
 }
 
+/* TikTok y Estadísticas */
+.lead {
+  margin: 0.75rem 0 0;
+  color: rgba(255, 255, 255, 0.78);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+.numbers div {
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.8rem;
+}
+.numbers dt {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+.numbers dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
 /* Borrar fotos */
 .btn.danger {
   border-color: var(--err);
