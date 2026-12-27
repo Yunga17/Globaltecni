@@ -1,6 +1,6 @@
 // Pestañas "TikTok" y "Estadísticas": guardan un dato en el repositorio (tiktok.json / estadisticas.json)
 // y muestran las visitas que cuenta GoatCounter (https://www.goatcounter.com).
-import { readJson, saveJson } from './github.js?v=20261227';
+import { readJson, saveJson } from './github.js?v=20261228';
 
 const $ = (id) => document.getElementById(id);
 const TIKTOK = 'tiktok.json';
@@ -20,8 +20,11 @@ export function statsCode(text) {
 
 // OJO: esta petición sale a otro servidor. Nunca debe llevar el token de GitHub.
 async function visits(code, start) {
-  const url = `https://${code}.goatcounter.com/counter/TOTAL.json${start ? `?start=${start}` : ''}`;
-  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+  // GoatCounter guarda sus respuestas un buen rato (y podría seguir devolviendo un 0 viejo). El dato "t" no significa
+  // nada para él: solo hace distinta la dirección cada minuto, para recibir el número actual.
+  const query = new URLSearchParams({ ...(start ? { start } : {}), t: Math.floor(Date.now() / 60000) });
+  const url = `https://${code}.goatcounter.com/counter/TOTAL.json?${query}`;
+  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
   if (!res.ok) throw new Error(`GoatCounter respondió ${res.status}`);
   // "count" viene como texto con separador de miles ("1 234")
   const digits = String((await res.json()).count).replace(/\D/g, '');
