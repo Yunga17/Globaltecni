@@ -91,6 +91,17 @@ GitHub Pages no informa cuántas personas entran, así que las cuenta [GoatCount
 - Los números pueden tardar hasta 30 minutos en actualizarse. Los visitantes con bloqueador de anuncios pueden no contarse.
 - Con la casilla del paso 2, cualquiera que conozca el código puede ver el total de visitas (el repositorio es público).
 
+## Temáticas de temporada
+
+La página y `/admin/` cambian de apariencia solas cada año, según la fecha de Ecuador:
+
+- **1 al 28 de diciembre:** Navidad.
+- **29 de diciembre al 6 de enero:** Año Nuevo (el año del saludo se actualiza solo).
+- **Resto del año:** colores normales.
+
+Para verlas en cualquier fecha, se agrega `?tema=navidad`, `?tema=anio` o `?tema=normal` a la dirección (solo cambia para quien la abre así).
+Las fechas y los saludos están en `temas/tema.js`; los colores y dibujos, en `temas/navidad/` y `temas/anio/`.
+
 ## Cómo funciona por dentro
 
 - `galeria.json` es la lista de categorías y fotos. **La página principal (`index.html`) la lee** al cargar para armar las pestañas y las fotos.

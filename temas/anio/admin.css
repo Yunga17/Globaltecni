@@ -1,0 +1,21 @@
+/* Tema de Año Nuevo de /admin/ */
+:root { --orange: #e0a52e; --orange-glow: #f7cf6a; --ink: #0a1030; --deep: #131c4a; --steel: #26336e; }
+@keyframes confeti { to { transform: translateY(320px); } }
+@keyframes estallar {
+  0% { transform: scale(0.15); opacity: 0; }
+  25% { opacity: 1; }
+  60% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+body { background: radial-gradient(120% 60% at 50% 0, #22307a, #0a1030 70%) fixed; }
+body::before { content: ''; position: fixed; inset: -320px 0 0; background: url('confeti.svg') 0 0 / 320px 320px; opacity: 0.35; pointer-events: none; animation: confeti 18s linear infinite; }
+.wrap { position: relative; z-index: 1; }
+.wrap::before { content: ''; display: block; height: 40px; margin: 0 -1rem; background: url('banderines.svg') repeat-x center top / 180px 40px; }
+.top { position: relative; padding-top: 0.8rem; }
+.top::after { content: ''; position: absolute; z-index: -1; right: 34px; top: -2px; width: 62px; height: 62px; background: url('fuego1.svg') center / contain no-repeat; pointer-events: none; animation: estallar 3.6s ease-out infinite; }
+.brand { position: relative; }
+.brand::before { content: ''; position: absolute; top: -18px; left: -9px; width: 27px; height: 32px; background: url('gorro.svg') center / contain no-repeat; transform: rotate(-20deg); }
+.brand-sub { color: #f7cf6a; }
+h2::after { content: ' ✨'; font-size: 0.75em; }
+.numbers dd { color: #f7cf6a; }
+@media (prefers-reduced-motion: reduce) { body::before, .top::after { animation: none; } }

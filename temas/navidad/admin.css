@@ -1,0 +1,66 @@
+/* Tema de Navidad: solo cambia la apariencia. El rojo se reserva para "Borrar". */
+:root {
+  --orange: #1f9d57;
+  --orange-glow: #37c978;
+  --ink: #0d1f1a;
+  --deep: #14302a;
+  --steel: #23483e;
+  --gold: #f5c451;
+}
+body {
+  background: radial-gradient(120% 60% at 50% 0, #1b4438, #0d1f1a 70%) fixed;
+}
+.wrap {
+  position: relative;
+  z-index: 1;
+}
+/* Guirnalda de luces */
+.wrap::before {
+  content: '';
+  display: block;
+  height: 44px;
+  margin: 0 -1rem;
+  background: url('luces.svg') repeat-x center top / 195px 44px;
+  animation: luces 1.8s ease-in-out infinite;
+}
+@keyframes luces {
+  50% { filter: brightness(1.35) saturate(1.2); }
+}
+.top { padding-top: 0.6rem; }
+/* Gorro sobre el logo */
+.brand { position: relative; }
+.brand::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: -11px;
+  width: 36px;
+  height: 30px;
+  background: url('gorro.svg') center / contain no-repeat;
+  transform: rotate(-16deg);
+}
+.brand-sub, .num { color: var(--gold); }
+h2::after { content: ' ❄'; color: var(--gold); font-size: 0.75em; }
+.btn.primary, .mode[aria-selected='true'] { color: #fff; }
+.btn.primary { border-color: var(--gold); }
+.reminder { border-color: rgba(245, 196, 81, 0.45); }
+.reminder-icon { background: var(--gold); }
+.chip[aria-pressed='true'] { border-color: var(--gold); color: #fff; }
+.chip[aria-pressed='true'] small { color: rgba(255, 255, 255, 0.75); }
+.numbers dd { color: var(--gold); }
+/* Nieve: detrás del contenido, no estorba al tocar */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -260px 0 0;
+  background: url('nieve.svg') 0 0 / 260px 260px;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: nieve 14s linear infinite;
+}
+@keyframes nieve {
+  to { transform: translateY(260px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, .wrap::before { animation: none; }
+}

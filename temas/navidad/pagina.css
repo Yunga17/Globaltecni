@@ -1,0 +1,60 @@
+/* Tema de Navidad de la página principal: conserva el naranja de la marca */
+/* Luces colgando del encabezado */
+#header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background: url('luces.svg') repeat-x center top / 195px 44px;
+  pointer-events: none;
+  animation: luces 1.8s ease-in-out infinite;
+}
+#header:has(#mobile-menu.open)::after { display: none; }
+@keyframes luces { 50% { filter: brightness(1.35) saturate(1.2); } }
+/* Gorro sobre el logo */
+#header a[href='#inicio']:has(img) { position: relative; }
+#header a[href='#inicio']:has(img)::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: -10px;
+  width: 34px;
+  height: 28px;
+  background: url('gorro.svg') center / contain no-repeat;
+  transform: rotate(-16deg);
+  z-index: 1;
+}
+/* Portada: tono verde, nieve cayendo y nieve acumulada abajo */
+#inicio > .absolute.inset-0 > div {
+  background: linear-gradient(100deg, rgba(10, 48, 36, 0.93), rgba(14, 62, 46, 0.72) 55%, rgba(14, 62, 46, 0.35));
+}
+#inicio::before {
+  content: '';
+  position: absolute;
+  inset: -260px 0 0;
+  z-index: 5;
+  background: url('nieve.svg') 0 0 / 260px 260px;
+  pointer-events: none;
+  animation: nieve 12s linear infinite;
+}
+@keyframes nieve { to { transform: translateY(260px); } }
+#inicio::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  z-index: 6;
+  height: clamp(46px, 7vw, 90px);
+  background: url('suelo.svg') center bottom / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.saludo { color: #ffd97a; font-weight: 700; }
+/* Franja de cifras y pie de página en verde oscuro */
+.bg-gradient-dark { background: url('nieve.svg') 0 0 / 260px 260px, linear-gradient(135deg, #0f3d2e, #0a251c); }
+footer { background-color: #123a2d !important; }
+@media (prefers-reduced-motion: reduce) {
+  #header::after, #inicio::before { animation: none; }
+}

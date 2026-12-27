@@ -1,0 +1,23 @@
+/* Tema de Año Nuevo de la página principal */
+@keyframes confeti { to { transform: translateY(320px); } }
+@keyframes estallar {
+  0% { transform: scale(0.15); opacity: 0; }
+  25% { opacity: 1; }
+  60% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+#header::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 40px; background: url('banderines.svg') repeat-x center top / 180px 40px; pointer-events: none; }
+#header:has(#mobile-menu.open)::after { display: none; }
+#header a[href='#inicio']:has(img) { position: relative; }
+#header a[href='#inicio']:has(img)::before { content: ''; position: absolute; top: -13px; left: -9px; width: 27px; height: 32px; background: url('gorro.svg') center / contain no-repeat; transform: rotate(-20deg); z-index: 1; }
+#inicio > .absolute.inset-0 > div { background: linear-gradient(100deg, rgba(9, 14, 40, 0.95), rgba(16, 25, 66, 0.8) 55%, rgba(16, 25, 66, 0.5)); }
+#inicio::before { content: ''; position: absolute; inset: -320px 0 0; z-index: 4; background: url('confeti.svg') 0 0 / 320px 320px; opacity: 0.6; pointer-events: none; animation: confeti 16s linear infinite; }
+.fuegos { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.fuegos i { position: absolute; background: center / contain no-repeat; animation: estallar 3.6s ease-out infinite; }
+.fuegos i:nth-child(1) { width: clamp(150px, 26vw, 360px); aspect-ratio: 1; right: 4%; top: 13%; background-image: url('fuego1.svg'); }
+.fuegos i:nth-child(2) { width: clamp(110px, 17vw, 240px); aspect-ratio: 1; right: 30%; bottom: 9%; background-image: url('fuego2.svg'); animation-delay: -1.3s; }
+.fuegos i:nth-child(3) { width: clamp(100px, 15vw, 210px); aspect-ratio: 1; right: 3%; bottom: 20%; background-image: url('fuego3.svg'); animation-delay: -2.4s; }
+.saludo { color: #ffd97a; font-weight: 700; }
+.bg-gradient-dark { background: url('confeti.svg') 0 0 / 320px 320px, linear-gradient(135deg, #141f52, #090e28); }
+footer { background-color: #111a45 !important; }
+@media (prefers-reduced-motion: reduce) { #inicio::before, .fuegos i { animation: none; } }
